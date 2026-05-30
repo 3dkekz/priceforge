@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f59e0b">
+<meta name="description" content="Preiskalkulator für 3D-Druck, Laser & Etsy">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PriceForge">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>PriceForge - Kalkulator</title>
+<style>
+/* ── System fonts - keine externen Abhängigkeiten ── */
+:root {
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Courier New', 'Consolas', monospace;
+  --bg:      #0c0c0c;
+  --surf:    #161616;
+  --surf2:   #1e1e1e;
+  --border:  #252525;
+  --border2: #303030;
+  --accent:  #f59e0b;
+  --text:    #efefef;
+  --muted:   #6b7280;
+  --muted2:  #404040;
+  --red:     #ef4444;
+  --green:   #10b981;
+  --blue:    #3b82f6;
+  --purple:  #a78bfa;
+  --r:       10px;
+  --rs:      6px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px}
+body{background:var(--bg);background-image:radial-gradient(rgba(245,158,11,.04) 1px,transparent 1px);background-size:22px 22px;color:var(--text);font-family:var(--font);min-height:100vh;line-height:1.55}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--muted2);border-radius:3px}
+
+/* ── Header ── */
+header{position:sticky;top:0;z-index:100;background:rgba(12,12,12,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:0;padding:0 20px;height:54px}
+.brand{font-size:1rem;font-weight:700;color:var(--accent);letter-spacing:-.02em;margin-right:20px;white-space:nowrap}
+nav{display:flex;gap:2px;flex:1}
+nav button{background:none;border:none;color:var(--muted);font-family:var(--font);font-size:.875rem;font-weight:500;padding:8px 12px;cursor:pointer;border-radius:var(--rs);transition:color .15s,background .15s;position:relative}
+nav button:hover{color:var(--text);background:var(--surf)}
+nav button.active{color:var(--accent)}
+nav button.active::after{content:'';position:absolute;bottom:-10px;left:12px;right:12px;height:2px;background:var(--accent);border-radius:1px}
+.header-right{display:flex;align-items:center;gap:8px;margin-left:auto}
+#installBtn{display:none;padding:5px 12px;font-size:.75rem;font-weight:600;background:var(--accent);color:#000;border:none;border-radius:99px;cursor:pointer;font-family:var(--font)}
+
+/* ── Layout ── */
+.tab-content{padding:20px;max-width:1280px;margin:0 auto}
+.calc-layout{display:grid;grid-template-columns:1fr 380px;gap:18px;align-items:start}
+@media(max-width:900px){.calc-layout{grid-template-columns:1fr}}
+
+/* ── Cards ── */
+.card{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;margin-bottom:12px}
+.sec{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:12px}
+
+/* ── Inputs ── */
+.num-input,.text-input,select{font-family:var(--mono);font-size:12px;width:100%;padding:8px 10px;background:var(--surf2);border:1px solid var(--border2);border-radius:var(--rs);color:var(--text);outline:none;transition:border-color .15s}
+.num-input:focus,.text-input:focus,select:focus{border-color:var(--accent)}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath fill='%236b7280' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px;cursor:pointer;-webkit-appearance:none}
+label.lbl{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+.fi{display:flex;flex-direction:column;margin-bottom:0}
+.fi+.fi{margin-top:0}
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+
+/* ── Profile bar ── */
+.prof-bar{display:flex;align-items:center;gap:7px;background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:8px 12px;margin-bottom:14px}
+.prof-bar select{flex:1;padding:5px 8px;font-size:12px}
+.prof-icon-btn{width:28px;height:28px;border:1px solid var(--border);border-radius:var(--rs);background:var(--surf2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:13px;padding:0;color:var(--muted);transition:all .15s}
+.prof-icon-btn:hover{border-color:var(--text);color:var(--text)}
+.prof-icon-btn.danger:hover{border-color:var(--red);color:var(--red)}
+
+/* ── Material cards ── */
+.mat-card{background:var(--surf2);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;margin-bottom:8px}
+.mat-card:focus-within{border-color:var(--accent)}
+.mc-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.mc-name{flex:1;padding:9px 11px;font-family:var(--font);font-size:13px;font-weight:500;background:var(--surf);border:1px solid var(--border2);border-radius:var(--rs);color:var(--text);outline:none}
+.mc-name:focus{border-color:var(--accent)}
+.mc-del{width:32px;height:32px;border:1px solid var(--border);border-radius:var(--rs);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--muted);flex-shrink:0}
+.mc-del:hover{border-color:var(--red);color:var(--red)}
+.mc-fields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px}
+@media(max-width:500px){.mc-fields{grid-template-columns:1fr 1fr}}
+.mc-field label{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px}
+.mc-field input,.mc-field select{width:100%;padding:9px 10px;font-family:var(--mono);font-size:13px;background:var(--surf);border:1px solid var(--border2);border-radius:var(--rs);color:var(--text);outline:none}
+.mc-field input:focus,.mc-field select:focus{border-color:var(--accent)}
+.mc-hint{font-size:10px;font-family:var(--mono);color:var(--muted2);padding:5px 9px;background:var(--surf);border-radius:var(--rs);line-height:1.5;margin-bottom:8px;min-height:24px}
+.mc-bottom{display:flex;align-items:center;justify-content:space-between}
+.mc-cost-label{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.mc-cost-value{font-size:18px;font-weight:700;font-family:var(--mono);color:var(--text);margin-top:1px}
+.mc-save{display:flex;align-items:center;gap:5px;padding:6px 12px;border:1px solid var(--border2);border-radius:var(--rs);background:transparent;cursor:pointer;font-family:var(--font);font-size:11px;font-weight:500;color:var(--muted);transition:all .15s}
+.mc-save:hover{border-color:var(--accent);color:var(--accent)}
+.add-mat-btn{width:100%;padding:10px;border:1px dashed var(--border2);border-radius:var(--r);background:transparent;cursor:pointer;font-family:var(--font);font-size:12px;font-weight:500;color:var(--muted);margin-top:2px;transition:all .15s}
+.add-mat-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ── Chips ── */
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;font-size:11px;border-radius:99px;background:var(--surf2);border:1px solid var(--border);cursor:pointer;white-space:nowrap;transition:border-color .15s}
+.chip:hover{border-color:var(--border2)}
+
+/* ── Toggles ── */
+.tr2{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;padding:2px 0}
+.tr2 input[type=checkbox]{width:15px;height:15px;cursor:pointer;accent-color:var(--accent)}
+.ts{margin-top:8px;padding:10px 12px;background:var(--surf2);border-radius:var(--rs)}
+.tdiv{border:none;border-top:1px solid var(--border);margin:10px 0}
+
+/* ── Shipping buttons ── */
+.ship-btn{padding:5px 10px;font-size:11px;border-radius:99px;cursor:pointer;font-family:var(--mono);border:1px solid var(--border);background:var(--surf2);color:var(--muted);transition:all .15s}
+.ship-btn:hover{border-color:var(--text);color:var(--text)}
+.ship-btn.on{border:2px solid var(--blue);background:rgba(59,130,246,.12);color:#93c5fd;font-weight:600}
+
+/* ── Profit mode toggle ── */
+.pmt{display:flex;border:1px solid var(--border2);border-radius:99px;overflow:hidden;font-size:10px}
+.pmt button{padding:3px 10px;border:none;cursor:pointer;background:transparent;color:var(--muted);font-family:var(--font);transition:all .15s}
+.pmt button.on{background:var(--text);color:var(--bg);font-weight:600}
+
+/* ── Settings grid ── */
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:6px}
+
+/* ── Result panel ── */
+.result-panel{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:20px;position:sticky;top:62px;transition:border-color .3s}
+.result-panel.has-result{border-color:rgba(245,158,11,.25)}
+.price-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.11em;color:var(--muted);margin-bottom:8px}
+.price-amount{font-family:var(--mono);font-size:2.6rem;font-weight:700;color:var(--accent);line-height:1;letter-spacing:-.02em}
+.price-sub{font-size:12px;color:var(--muted);margin-top:7px}
+.price-piece{font-family:var(--mono);font-size:11px;color:var(--muted2);margin-top:3px}
+
+/* ── Breakdown table ── */
+.br{width:100%;border-collapse:collapse}
+.br td{font-size:12px;padding:3px 0;color:var(--muted)}
+.br td.r{text-align:right;font-family:var(--mono)}
+.br tr.bld td{color:var(--text);font-weight:600}
+.br tr.tot td{color:var(--accent);font-weight:700;font-size:13px}
+.br tr.wrn td{color:#fb923c}
+.br tr.grn td{color:var(--green)}
+.br tr.red td{color:var(--red)}
+.sep-row td{padding:2px 0;border-bottom:1px solid var(--border)}
+.sep-row.str td{border-bottom-color:var(--border2)}
+
+/* ── Margin bar ── */
+.margin-bar{margin-top:12px;padding:9px 11px;background:var(--surf2);border-radius:var(--rs)}
+.margin-track{height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin:6px 0 3px}
+.margin-fill{height:100%;border-radius:3px;transition:width .4s}
+
+/* ── Discount result ── */
+.disc-result{margin-top:10px;padding:9px 11px;background:var(--surf2);border-radius:var(--rs);border-left:2px solid var(--green)}
+
+/* ── Goal mini ── */
+.goal-mini{margin-top:11px;padding:10px 11px;background:var(--surf2);border-radius:var(--rs);border-left:2px solid var(--purple)}
+.goal-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.goal-stat{background:var(--surf);border:1px solid var(--border);border-radius:var(--rs);padding:7px 9px}
+.gs-val{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--text)}
+.gs-lbl{font-size:10px;color:var(--muted);margin-top:2px}
+.goal-bar-wrap{height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin:6px 0 3px}
+.goal-bar-fill{height:100%;border-radius:3px;transition:width .4s}
+
+/* ── Quote button ── */
+.quote-btn{width:100%;margin-top:11px;padding:9px;border-radius:var(--rs);border:1px solid var(--border2);background:var(--surf2);cursor:pointer;font-family:var(--font);font-size:12px;font-weight:500;color:var(--text);display:flex;align-items:center;justify-content:center;gap:6px;transition:border-color .15s}
+.quote-btn:hover{border-color:var(--accent)}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--rs);font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:all .15s}
+.btn-primary{background:var(--accent);color:#000}
+.btn-primary:hover{background:#fbbf24}
+.btn-outline{background:none;border-color:var(--border2);color:var(--text)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm{padding:5px 11px;font-size:11px}
+.btn-danger{background:none;border-color:transparent;color:var(--muted)}
+.btn-danger:hover{color:var(--red);border-color:var(--red);background:rgba(239,68,68,.07)}
+
+/* ── Modals ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal-box{background:var(--surf);border:1px solid var(--border2);border-radius:var(--r);width:100%;max-width:420px;max-height:85vh;overflow-y:auto}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border)}
+.modal-header span{font-size:14px;font-weight:600}
+.modal-body{padding:16px 18px}
+.modal-footer{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--border)}
+.modal-footer .btn{flex:1;justify-content:center}
+
+/* Type toggle (Quick/Full) */
+.type-toggle{display:flex;gap:8px;margin-bottom:14px}
+.type-btn{flex:1;padding:9px;border-radius:var(--rs);border:1px solid var(--border2);background:var(--surf2);cursor:pointer;font-family:var(--font);font-size:11px;font-weight:500;color:var(--muted);text-align:center;transition:all .15s}
+.type-btn.on{border-color:var(--accent);color:var(--text);background:rgba(245,158,11,.07)}
+.type-btn.on .tbadge{color:var(--accent)}
+.tbadge{display:block;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px}
+
+/* Profile list in manage modal */
+.prof-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border)}
+.prof-row:last-child{border-bottom:none}
+.pbadge{font-size:9px;font-weight:700;padding:2px 6px;border-radius:99px;text-transform:uppercase;letter-spacing:.05em}
+.pbadge.quick{background:rgba(59,130,246,.15);color:#93c5fd}
+.pbadge.full{background:rgba(245,158,11,.15);color:var(--accent)}
+
+/* Export/Import bar */
+.io-bar{display:flex;gap:7px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.io-bar .btn{flex:1;justify-content:center;font-size:11px}
+
+/* ── Quote overlay ── */
+.q-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:600;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px}
+.q-panel{background:var(--surf);border:1px solid var(--border2);border-radius:var(--r);width:100%;max-width:680px}
+.q-toolbar{display:flex;align-items:center;gap:7px;padding:12px 16px;border-bottom:1px solid var(--border);background:var(--surf2)}
+.q-toolbar span{font-size:13px;font-weight:600;flex:1}
+.q-btn{padding:6px 12px;font-size:11px;font-weight:600;border-radius:var(--rs);cursor:pointer;font-family:var(--font);border:1px solid var(--border2);background:transparent;color:var(--text);transition:all .15s}
+.q-btn:hover{border-color:var(--text)}
+.q-btn.primary{background:var(--accent);color:#000;border-color:transparent}
+.q-form{padding:16px}
+.q-sec{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:9px}
+.q-2col{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.qfi{display:flex;flex-direction:column;margin-bottom:9px}
+.qfi label{font-size:11px;color:var(--muted);margin-bottom:4px}
+.qfi input,.qfi textarea{width:100%;padding:7px 9px;background:var(--surf2);border:1px solid var(--border);border-radius:var(--rs);color:var(--text);font-family:var(--mono);font-size:12px;outline:none}
+.qfi input:focus,.qfi textarea:focus{border-color:var(--accent)}
+.qfi textarea{resize:vertical;min-height:60px}
+.logo-zone{width:76px;height:76px;border:1px dashed var(--border2);border-radius:var(--rs);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;flex-shrink:0;background:var(--surf2);transition:border-color .15s}
+.logo-zone:hover{border-color:var(--accent)}
+.logo-zone img{width:100%;height:100%;object-fit:contain}
+.logo-ph{font-size:10px;color:var(--muted);text-align:center;white-space:pre-line;line-height:1.4}
+.q-preview{margin:0 16px 16px;border:1px solid var(--border);border-radius:var(--rs);overflow:hidden}
+.qp-inner{padding:20px;background:#fff;color:#1a1a1a;font-family:Georgia,serif;font-size:12px}
+/* Quote preview styles */
+.qp-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:16px}
+.qp-logo{width:68px;height:68px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.qp-logo img{max-width:100%;max-height:100%;object-fit:contain}
+.qp-sender{text-align:right;font-size:11px;line-height:1.6;color:#444}
+.qp-sender strong{font-size:13px;color:#111;display:block}
+.qp-hr{border:none;border-top:1px solid #eee;margin:0 0 14px}
+.qp-meta{display:flex;justify-content:space-between;margin-bottom:16px;gap:16px}
+.qp-cust{font-size:11px;line-height:1.7;color:#333}
+.qp-cust strong{font-size:12px;color:#111;display:block}
+.qp-info{text-align:right;font-size:11px;color:#555;line-height:1.8}
+.qp-info strong{color:#111}
+.qp-title{font-size:15px;font-weight:700;margin-bottom:12px;color:#111}
+table.qp-items{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px}
+table.qp-items th{background:#f5f5f5;padding:6px 7px;text-align:left;font-weight:600;color:#555;border-bottom:1px solid #ddd}
+table.qp-items th.r,table.qp-items td.r{text-align:right}
+table.qp-items td{padding:5px 7px;border-bottom:0.5px solid #eee;color:#333}
+.qp-totals{margin-left:auto;width:200px}
+.qp-totals table{width:100%;border-collapse:collapse;font-size:11px}
+.qp-totals td{padding:4px 6px;color:#555}
+.qp-totals td.r{text-align:right}
+.qp-totals tr.total td{border-top:1px solid #ccc;font-weight:700;color:#111;font-size:12px;padding-top:6px}
+.qp-note{margin-top:14px;padding:9px 11px;background:#f9f9f9;border-left:3px solid #ddd;font-size:11px;color:#555;line-height:1.6}
+.qp-footer{margin-top:18px;font-size:10px;color:#999;text-align:center;border-top:0.5px solid #eee;padding-top:9px}
+
+/* ── Footer ── */
+.site-footer{border-top:1px solid var(--border);margin-top:28px;padding:14px 20px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;color:var(--muted2);max-width:1280px;margin-left:auto;margin-right:auto}
+.site-footer a{color:var(--muted);text-decoration:none;font-weight:500;transition:color .15s}
+.site-footer a:hover{color:var(--text)}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(70px);background:var(--surf2);border:1px solid var(--border2);color:var(--text);padding:10px 20px;border-radius:var(--r);font-size:12px;font-weight:500;z-index:9999;pointer-events:none;transition:transform .28s cubic-bezier(.34,1.56,.64,1);box-shadow:0 4px 20px rgba(0,0,0,.5)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.ok{border-color:var(--green);color:var(--green)}
+.toast.err{border-color:var(--red);color:var(--red)}
+
+.hidden{display:none!important}
+.empty-state{color:var(--muted);font-size:13px;padding:20px 0;text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">⬡ PriceForge</div>
+  <nav>
+    <button data-tab="calc" class="active" id="nav-calc">Kalkulator</button>
+    <button data-tab="profiles" id="nav-profiles">Profile</button>
+  </nav>
+  <div class="header-right">
+    <button id="langBtn" onclick="toggleLang()" style="padding:5px 11px;font-size:11px;border-radius:var(--rs);border:1px solid var(--border2);background:var(--surf2);cursor:pointer;font-weight:500;color:var(--text)">EN</button>
+    <button id="installBtn">📲 Installieren</button>
+  </div>
+</header>
+
+<!-- ══ TAB: KALKULATOR ══ -->
+<div id="tab-calc" class="tab-content">
+<div class="prof-bar">
+  <span style="font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap" id="lProfBar">Profil:</span>
+  <select id="profDropdown" onchange="loadProfile(this.value)"></select>
+  <button class="prof-icon-btn" onclick="openSaveModal()" title="Profil speichern" id="ttSave">＋</button>
+  <button class="prof-icon-btn danger" onclick="openManageModal()" title="Profile verwalten">⋯</button>
+</div>
+
+<div class="calc-layout">
+<!-- ── LEFT ── -->
+<div>
+  <!-- Materials -->
+  <div class="card">
+    <div class="sec" id="lMat">Materialien</div>
+    <div id="chips" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px"></div>
+    <div id="matRows"></div>
+    <button class="add-mat-btn" id="addBtn" onclick="addRow()">+ Material hinzufügen</button>
+  </div>
+
+  <!-- Job -->
+  <div class="card">
+    <div class="sec" id="lJob">Auftrag</div>
+    <div class="fg2">
+      <div class="fi"><label class="lbl" id="lQty">Stückzahl</label><input class="num-input" type="text" inputmode="decimal" id="qty" value="1" oninput="calc()"></div>
+      <div class="fi"><label class="lbl" id="lPrep">Vorbereitung (Min/Auftrag)</label><input class="num-input" type="text" inputmode="decimal" id="prepMin" value="15" oninput="calc()"></div>
+      <div class="fi"><label class="lbl" id="lWork">Laufzeit Maschine (h)</label><input class="num-input" type="text" inputmode="decimal" id="workH" value="1" oninput="calc()"></div>
+      <div class="fi"><label class="lbl" id="lPost">Nachbearbeitung (Min/Stk)</label><input class="num-input" type="text" inputmode="decimal" id="postMin" value="20" oninput="calc()"></div>
+      <div class="fi" style="grid-column:1/-1"><label class="lbl" id="lEx">Sonstiges (€/Auftrag)</label><input class="num-input" type="text" inputmode="decimal" id="extras" value="0" oninput="calc()"></div>
+    </div>
+  </div>
+
+  <!-- Fees -->
+  <div class="card">
+    <div class="sec" id="lFees">Versand &amp; Gebühren</div>
+
+    <label class="tr2"><input type="checkbox" id="shipToggle" style="accent-color:var(--blue)" onchange="toggleSec('ship');calc()"><span id="lShip" style="font-size:13px">Versand</span></label>
+    <div id="shipSec" class="ts" style="display:none">
+      <div id="shipBtns" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px"></div>
+      <div class="fi"><label class="lbl" id="lShipC">Versandkosten (€)</label><input class="num-input" type="text" inputmode="decimal" id="shipCost" value="0" oninput="syncShip();calc()"></div>
+    </div>
+    <hr class="tdiv">
+
+    <label class="tr2"><input type="checkbox" id="packToggle" style="accent-color:var(--blue)" onchange="toggleSec('pack');calc()"><span id="lPack" style="font-size:13px">Verpackung</span></label>
+    <div id="packSec" class="ts" style="display:none">
+      <div class="fi"><label class="lbl" id="lPackC">Verpackungskosten (€)</label><input class="num-input" type="text" inputmode="decimal" id="packCost" value="0" oninput="calc()"></div>
+    </div>
+    <hr class="tdiv">
+
+    <label class="tr2">
+      <input type="checkbox" id="etsyToggle" style="accent-color:#f59e0b" checked onchange="toggleSec('etsy');calc()">
+      <span id="lEtsy" style="font-size:13px">Etsy-Gebühren</span>
+      <span style="margin-left:auto;font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(235,88,30,.1);color:#fb923c;font-weight:700">Etsy</span>
+    </label>
+    <div id="etsySec" class="ts">
+      <div class="fi" style="margin-bottom:9px"><label class="lbl" id="lCountry">Land</label>
+        <select id="etsyCountry" onchange="updateCountry();calc()"></select>
+      </div>
+      <div id="etsyInfo" style="font-size:11px;color:var(--muted);line-height:1.7"></div>
+    </div>
+    <hr class="tdiv">
+
+    <label class="tr2">
+      <input type="checkbox" id="discToggle" style="accent-color:var(--green)" onchange="toggleSec('disc');calc()">
+      <span id="lDisc" style="font-size:13px">Rabatt / Coupon</span>
+      <span style="margin-left:auto;font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(16,185,129,.1);color:var(--green);font-weight:700">%</span>
+    </label>
+    <div id="discSec" class="ts" style="display:none">
+      <div class="fi"><label class="lbl" id="lDiscPct">Rabatt (%)</label><input class="num-input" type="text" inputmode="decimal" id="discPct" value="10" oninput="calc()"></div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="card" style="margin-bottom:0">
+    <div style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none" onclick="toggleSett()">
+      <div class="sec" style="margin:0" id="lSett">Einstellungen</div>
+      <span id="settChev" style="font-size:13px;color:var(--muted)">▾</span>
+    </div>
+    <div id="settPanel" style="display:none;margin-top:12px">
+      <div class="sg" id="settFields"></div>
+      <div class="fi" style="margin-top:9px"><label class="lbl" id="lVat">MwSt</label>
+        <select id="vatSel" onchange="saveSett();calc()"></select>
+      </div>
+      <hr class="tdiv">
+      <label class="tr2" style="margin-bottom:8px">
+        <input type="checkbox" id="goalToggle" style="accent-color:var(--purple)" onchange="toggleGoalInput();calc()">
+        <span id="lGoalToggle" style="font-size:13px">Monatliches Einkommensziel</span>
+        <span style="margin-left:auto;font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(167,139,250,.12);color:var(--purple);font-weight:700">Ziel</span>
+      </label>
+      <div id="goalInputSec" style="display:none">
+        <div class="fi"><label class="lbl" id="lGoalAmt">Ziel-Reingewinn (€/Monat)</label>
+          <input class="num-input" type="text" inputmode="decimal" id="goalAmt" value="1500" oninput="calc()">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── RIGHT: Result ── -->
+<div class="result-panel" id="resultPanel">
+  <div style="text-align:center;padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:14px">
+    <div class="price-label" id="rTit">Empfohlener Verkaufspreis</div>
+    <div class="price-amount" id="rGross">-</div>
+    <div class="price-sub" id="rNet"> </div>
+    <div class="price-piece" id="rPiece"> </div>
+  </div>
+  <table class="br" id="bdown"></table>
+
+  <div class="margin-bar" id="mBar" style="display:none">
+    <div style="font-size:10px;color:var(--muted);margin-bottom:4px" id="mLbl">Gewinn nach Gebühren</div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="margin-track" style="flex:1"><div class="margin-fill" id="mFill"></div></div>
+      <span id="mVal" style="font-size:12px;font-weight:600;font-family:var(--mono);color:var(--text)"></span>
+    </div>
+  </div>
+
+  <div class="disc-result" id="discResult" style="display:none">
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:7px" id="drTitle"></div>
+    <table class="br" id="discTbl"></table>
+  </div>
+
+  <div class="goal-mini" id="goalMini" style="display:none">
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:6px" id="gmLbl"></div>
+    <div style="font-size:22px;font-weight:700;font-family:var(--mono);color:var(--text);line-height:1" id="gmNum"></div>
+    <div style="font-size:11px;color:var(--muted);margin-top:4px" id="gmSub"></div>
+    <div style="margin-top:8px;cursor:pointer;font-size:11px;color:var(--purple);user-select:none" id="goalExpBtn" onclick="toggleGoalDetail()">Details anzeigen</div>
+    <div id="goalDetail" style="display:none">
+      <div class="goal-bar-wrap"><div class="goal-bar-fill" id="goalBarFill"></div></div>
+      <div id="goalBarLbl" style="font-size:10px;color:var(--muted);margin-bottom:6px"></div>
+      <div class="goal-grid" id="goalGrid"></div>
+    </div>
+  </div>
+
+  <button class="quote-btn" onclick="openQuote()">📄 <span id="lQuoteBtn">Angebot erstellen</span></button>
+</div>
+</div>
+</div>
+
+<!-- ══ TAB: PROFILE ══ -->
+<div id="tab-profiles" class="tab-content hidden">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+    <h2 style="font-size:16px;font-weight:600" id="mmTitle2">Gespeicherte Profile</h2>
+    <div style="display:flex;gap:7px">
+      <button class="btn btn-outline btn-sm" onclick="exportProfiles()" id="btnExport">⬇ Exportieren</button>
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('importFile').click()" id="btnImport">⬆ Importieren</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importProfiles(event)">
+    </div>
+  </div>
+  <div id="profileListTab"><p class="empty-state">Noch keine Profile gespeichert.</p></div>
+</div>
+
+<!-- ══ Save Profile Modal ══ -->
+<div class="modal-overlay hidden" id="saveModal" onclick="if(event.target===this)closeSaveModal()">
+  <div class="modal-box">
+    <div class="modal-header"><span id="smTitle">Profil speichern</span><button class="btn-danger btn btn-sm" onclick="closeSaveModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="type-toggle">
+        <div class="type-btn on" id="typeQuick" onclick="setSaveType('quick')"><span class="tbadge" id="smQuickBadge">Schnell</span><span id="smQuickDesc">Nur Parameter</span></div>
+        <div class="type-btn" id="typeFull" onclick="setSaveType('full')"><span class="tbadge" id="smFullBadge">Vollprofil</span><span id="smFullDesc">+ Materialzeilen</span></div>
+      </div>
+      <div class="fi"><label class="lbl" id="smNameLbl">Profilname</label>
+        <input type="text" id="smName" class="num-input" placeholder="z. B. FDM Standard, Laser Holz …" style="font-family:var(--font);font-size:13px">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeSaveModal()" id="smCancel">Abbrechen</button>
+      <button class="btn btn-primary" onclick="confirmSave()" id="smSave">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Manage Profiles Modal ══ -->
+<div class="modal-overlay hidden" id="manageModal" onclick="if(event.target===this)closeManageModal()">
+  <div class="modal-box">
+    <div class="modal-header"><span id="mmTitle">Profile verwalten</span><button class="btn-danger btn btn-sm" onclick="closeManageModal()">✕</button></div>
+    <div class="modal-body">
+      <div id="manageList"></div>
+      <div class="io-bar">
+        <button class="btn btn-outline btn-sm" onclick="exportProfiles()" id="btnExport2">⬇ Exportieren</button>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('importFile2').click()" id="btnImport2">⬆ Importieren</button>
+        <input type="file" id="importFile2" accept=".json" style="display:none" onchange="importProfiles(event)">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Quote Overlay ══ -->
+<div class="q-overlay hidden" id="quoteOverlay" onclick="if(event.target===this)closeQuote()">
+<div class="q-panel" onclick="event.stopPropagation()">
+  <div class="q-toolbar">
+    <span id="qTitle">Angebot</span>
+    <button class="q-btn" onclick="copyQuote()" id="qCopyBtn">Kopieren</button>
+    <button class="q-btn primary" onclick="printQuote()" id="qPdfBtn">Als PDF</button>
+    <button class="q-btn" onclick="closeQuote()">✕</button>
+  </div>
+  <div class="q-form">
+    <div class="q-sec" id="qSecSender">Deine Daten</div>
+    <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px">
+      <div>
+        <div class="logo-zone" onclick="document.getElementById('logoFile').click()">
+          <img id="logoImg" src="" style="display:none">
+          <div class="logo-ph" id="logoPh">Logo\nhochladen</div>
+        </div>
+        <input type="file" id="logoFile" accept="image/*" style="display:none" onchange="handleLogo(event)">
+        <div style="font-size:10px;color:var(--muted);text-align:center;margin-top:4px;cursor:pointer" onclick="clearLogo()" id="logoClearBtn" style="display:none">entfernen</div>
+      </div>
+      <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:9px">
+        <div class="qfi" style="grid-column:1/-1"><label id="qLblCompany">Firma / Name</label><input type="text" id="sCompany" oninput="saveSender();updatePreview()"></div>
+        <div class="qfi" style="grid-column:1/-1"><label id="qLblStreet">Straße</label><input type="text" id="sStreet" oninput="saveSender();updatePreview()"></div>
+        <div class="qfi"><label id="qLblCity">PLZ, Ort</label><input type="text" id="sCity" oninput="saveSender();updatePreview()"></div>
+        <div class="qfi"><label id="qLblEmail">E-Mail / Tel</label><input type="text" id="sEmail" oninput="saveSender();updatePreview()"></div>
+      </div>
+    </div>
+    <hr class="tdiv" style="margin:0 0 14px">
+    <div class="q-2col" style="margin-bottom:14px">
+      <div>
+        <div class="q-sec" id="qSecCustomer">Kunde</div>
+        <div class="qfi"><label id="qLblCName">Firma / Name</label><input type="text" id="cName" oninput="updatePreview()"></div>
+        <div class="qfi"><label id="qLblCStreet">Straße</label><input type="text" id="cStreet" oninput="updatePreview()"></div>
+        <div class="qfi"><label id="qLblCCity">PLZ, Ort</label><input type="text" id="cCity" oninput="updatePreview()"></div>
+        <div class="qfi"><label id="qLblCEmail">E-Mail</label><input type="text" id="cEmail" oninput="updatePreview()"></div>
+      </div>
+      <div>
+        <div class="q-sec" id="qSecMeta">Angebotsdaten</div>
+        <div class="qfi"><label id="qLblNum">Angebotsnummer</label><input type="text" id="qNum" oninput="updatePreview()"></div>
+        <div class="qfi"><label id="qLblDate">Datum</label><input type="date" id="qDate" oninput="updatePreview()"></div>
+        <div class="qfi"><label id="qLblValid">Gültig bis</label><input type="date" id="qValid" oninput="updatePreview()"></div>
+        <div class="qfi"><label id="qLblSubject">Betreff</label><input type="text" id="qSubject" oninput="updatePreview()"></div>
+      </div>
+    </div>
+    <div class="q-sec" id="qSecNote">Hinweis</div>
+    <div class="qfi" style="margin-bottom:14px"><textarea id="qNote" rows="2" oninput="updatePreview()"></textarea></div>
+    <div class="q-sec" id="qSecPreview">Vorschau</div>
+    <div class="q-preview"><div class="qp-inner" id="qpInner"></div></div>
+  </div>
+</div>
+</div>
+
+<footer class="site-footer">
+  <span id="footerBy">Ein Tool von</span>
+  <a href="https://www.3dkekz.com" target="_blank" rel="noopener">3DKekz.com</a>
+  <span style="color:var(--muted2)">·</span>
+  <span id="footerTagline">3D-Druck &amp; Laser aus Leidenschaft</span>
+</footer>
+
+<div id="toast" class="toast"></div>
+
+<script>
+'use strict';
+// ═══════════════════════════════════════════════════════
+// PriceForge - Offline PWA
+// ═══════════════════════════════════════════════════════
+
+// ── Service Worker Registration ──────────────────────
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>
+    navigator.serviceWorker.register('./sw.js').catch(()=>{})
+  );
+}
+
+// ── PWA Install prompt ────────────────────────────────
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBtn').style.display = 'block';
+});
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if(outcome === 'accepted') document.getElementById('installBtn').style.display = 'none';
+  deferredPrompt = null;
+});
+
+// ── localStorage helpers ──────────────────────────────
+function lsSet(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+function lsGet(key, def){ try{ const v=localStorage.getItem(key); return v?JSON.parse(v):def; }catch(e){ return def; } }
+
+// ── Unit system ───────────────────────────────────────
+const UNIT_CFG={kg:{base:'kg',f:1},g:{base:'kg',f:1000},L:{base:'L',f:1},ml:{base:'L',f:1000},m:{base:'m',f:1},cm:{base:'m',f:100},mm:{base:'m',f:1000},Stk:{base:'Stk',f:1},pauschal:null,'flat fee':null};
+const UNITS_DE=['kg','g','L','ml','m','cm','mm','Stk','pauschal'];
+const UNITS_EN=['kg','g','L','ml','m','cm','mm','pcs','flat fee'];
+const ETSY={de:{tx:6.5,pay:4.0,fix:0.30,list:0.20},us:{tx:6.5,pay:3.0,fix:0.25,list:0.20},uk:{tx:6.5,pay:4.0,fix:0.20,list:0.16},ca:{tx:6.5,pay:3.0,fix:0.25,list:0.20},au:{tx:6.5,pay:3.0,fix:0.25,list:0.20}};
+
+function pd(v){ if(!v&&v!==0)return 0; let s=String(v).replace(/[^\d,.\-]/g,'').replace(',','.'); const p=s.split('.'); if(p.length>2)s=p[0]+'.'+p.slice(1).join(''); const n=parseFloat(s); return isFinite(n)?n:0; }
+function gv(id){ return pd(document.getElementById(id)?.value); }
+const eur=x=>(Math.round(+x*100)/100).toFixed(2).replace('.',',')+'\u00a0€';
+const eurN=x=>(Math.round(+x*100)/100).toFixed(2);
+const g=id=>document.getElementById(id);
+const chk=id=>g(id)?.checked;
+const isFlat=r=>!UNIT_CFG[r.unit]||UNIT_CFG[r.unit]===null;
+const getBadge=u=>{const c=UNIT_CFG[u];return c&&c.f>1?`€/${c.base}`:null;};
+function calcRowCost(p,u,a){ const c=UNIT_CFG[u]; if(!c)return pd(p); return pd(p)*pd(a)/c.f; }
+const mrc=r=>calcRowCost(r.price,r.unit,r.amount);
+function getHint(p,u,a){ const c=UNIT_CFG[u]; if(!c||c.f===1||!pd(p)||!pd(a))return''; const inB=pd(a)/c.f; const s=inB<0.01?inB.toFixed(4):inB<1?inB.toFixed(3):inB.toFixed(2); return`↳ ${pd(a)}\u202f${u} ÷ ${c.f} = ${s}\u202f${c.base} × ${pd(p).toFixed(2)}\u202f€/${c.base} = ${eur(pd(p)*pd(a)/c.f)}`; }
+const unitList=()=>lang==='de'?UNITS_DE:UNITS_EN;
+
+// ── Translations ──────────────────────────────────────
+const T={
+  de:{lng:'EN',mat:'Materialien',add:'+ Material hinzufügen',job:'Auftrag',qty:'Stückzahl',prep:'Vorbereitung (Min/Auftrag)',work:'Laufzeit Maschine (h)',post:'Nachbearbeitung (Min/Stk)',extras:'Sonstiges (€/Auftrag)',fees:'Versand & Gebühren',ship:'Versand',shipC:'Versandkosten (€)',pack:'Verpackung',packC:'Verpackungskosten (€)',etsy:'Etsy-Gebühren',country:'Land',countries:['Deutschland / EU','USA','Großbritannien','Kanada','Australien'],disc:'Rabatt / Coupon',discPct:'Rabatt (%)',sett:'Einstellungen',lRate:'Arbeitskosten (€/h)',mRate:'Maschinenstundensatz (€/h)',pKW:'Stromverbrauch (kW)',pPrice:'Strompreis (€/kWh)',rPct:'Risikopuffer (%)',minOrd:'Mindestauftrag (€)',profPct:'Gewinnmarge (%)',profEur:'Zielgewinn (€/Stk)',vat:'MwSt',vatO:['0 % - Kleinunternehmer','7 % - ermäßigt','19 % - Regelsteuersatz'],rTit:'Empfohlener Verkaufspreis',net:'Netto',perPc:'/ Stk',pcs:'Stk',bMat:'Material',bEn:'Strom',bMach:'Maschine',bLab:'Arbeitszeit',bEx:'Sonstiges',bSub:'Zwischensumme',bRisk:'Risiko',bProf:'Gewinn',bNet:'Netto-Preis',bShip:'Versand',bPack:'Verpackung',bEtsy:'Etsy-Gebühren',bVat:'MwSt',bGross:'Bruttopreis',mLbl:'Gewinn nach Gebühren',minNote:'⚑ Mindestauftrag angewendet',drTit:'Rabatt-Simulation',drPrice:'Rabattpreis',drProfit:'Gewinn nach Rabatt',drDiff:'Differenz',goalToggle:'Monatliches Einkommensziel',goalAmt:'Ziel-Reingewinn (€/Monat)',gmLbl:'Verkäufe für Monatsziel',gmSub:(n,g)=>`${n} Stk × ${g} Gewinn/Stk`,goalExp:'Details anzeigen',goalColl:'Details verbergen',gBarLbl:p=>`${p} % des Ziels pro Verkauf`,gs:[['','Verkäufe nötig'],['','Ø pro Woche'],['','Ø pro Tag'],['','Reingewinn/Stk']],profBar:'Profil',noProf:'- Kein Profil -',smTitle:'Profil speichern',smNameLbl:'Profilname',smCancel:'Abbrechen',smSave:'Speichern',smQuickBadge:'Schnell',smQuickDesc:'Nur Parameter',smFullBadge:'Vollprofil',smFullDesc:'+ Materialzeilen',mmTitle:'Profile verwalten',mmLoaded:'Geladen',mmTitle2:'Gespeicherte Profile',matName:'Materialname …',matPrice:'Preis',matUnit:'Einheit',matAmt:'Menge',matCost:'Kosten',matSave:'Speichern',matDel:'Entfernen',quoteBtn:'Angebot erstellen',qTitle:'Angebot',qCopy:'Kopieren',qPdf:'Als PDF',qSecSender:'Deine Daten',qSecCustomer:'Kunde',qSecMeta:'Angebotsdaten',qSecNote:'Hinweis',qSecPreview:'Vorschau',qLblCompany:'Firma / Name',qLblStreet:'Straße',qLblCity:'PLZ, Ort',qLblEmail:'E-Mail / Tel',qLblCName:'Firma / Name',qLblCStreet:'Straße',qLblCCity:'PLZ, Ort',qLblCEmail:'E-Mail',qLblNum:'Angebotsnummer',qLblDate:'Datum',qLblValid:'Gültig bis',qLblSubject:'Betreff',logoPh:'Logo\nhochladen',qDocTitle:'ANGEBOT',qPos:'Pos.',qDesc:'Beschreibung',qQty:'Menge',qUnit:'Einheit',qUPrice:'Einzelpreis',qTotal:'Gesamt',qNet:'Nettobetrag',qVat:'MwSt',qGross:'Gesamtbetrag',qNoteLbl:'Hinweis',qFooter:'Dieses Angebot ist freibleibend und unverbindlich.',footerBy:'Ein Tool von',footerTagline:'3D-Druck & Laser aus Leidenschaft',btnExport:'⬇ Exportieren',btnImport:'⬆ Importieren',ships:[{l:'Kein',c:0},{l:'Brief 1,60',c:1.60},{l:'Päck. S 3,99',c:3.99},{l:'Päck. M 4,99',c:4.99},{l:'Paket 6,49',c:6.49}]},
+  en:{lng:'DE',mat:'Materials',add:'+ Add material',job:'Job details',qty:'Quantity',prep:'Prep time (min/job)',work:'Machine run time (h)',post:'Post-processing (min/pc)',extras:'Other costs (€/job)',fees:'Shipping & fees',ship:'Shipping',shipC:'Shipping cost (€)',pack:'Packaging',packC:'Packaging cost (€)',etsy:'Etsy fees',country:'Country',countries:['Germany / EU','USA','United Kingdom','Canada','Australia'],disc:'Discount / Coupon',discPct:'Discount (%)',sett:'Settings',lRate:'Labor rate (€/h)',mRate:'Machine rate (€/h)',pKW:'Power usage (kW)',pPrice:'Electricity (€/kWh)',rPct:'Risk buffer (%)',minOrd:'Min. order (€)',profPct:'Profit margin (%)',profEur:'Target profit (€/pc)',vat:'VAT',vatO:['0 % - Small business','7 % - Reduced','19 % - Standard rate'],rTit:'Recommended selling price',net:'Net',perPc:'/ pc',pcs:'pcs',bMat:'Materials',bEn:'Energy',bMach:'Machine',bLab:'Labor',bEx:'Other',bSub:'Subtotal',bRisk:'Risk',bProf:'Profit',bNet:'Net price',bShip:'Shipping',bPack:'Packaging',bEtsy:'Etsy fees',bVat:'VAT',bGross:'Gross price',mLbl:'Profit after fees',minNote:'⚑ Minimum order applied',drTit:'Discount simulation',drPrice:'Discounted price',drProfit:'Profit after discount',drDiff:'Difference',goalToggle:'Monthly income goal',goalAmt:'Target net profit (€/month)',gmLbl:'Sales needed for monthly goal',gmSub:(n,g)=>`${n} pcs × ${g} profit/pc`,goalExp:'Show details',goalColl:'Hide details',gBarLbl:p=>`${p} % of goal per sale`,gs:[['','Sales needed'],['','Avg per week'],['','Avg per day'],['','Net profit/pc']],profBar:'Profile',noProf:'- No profile -',smTitle:'Save profile',smNameLbl:'Profile name',smCancel:'Cancel',smSave:'Save',smQuickBadge:'Quick',smQuickDesc:'Parameters only',smFullBadge:'Full',smFullDesc:'+ Materials',mmTitle:'Manage profiles',mmLoaded:'Loaded',mmTitle2:'Saved profiles',matName:'Material name …',matPrice:'Price',matUnit:'Unit',matAmt:'Amount',matCost:'Cost',matSave:'Save',matDel:'Remove',quoteBtn:'Create quote',qTitle:'Quote',qCopy:'Copy',qPdf:'Export PDF',qSecSender:'Your details',qSecCustomer:'Customer',qSecMeta:'Quote details',qSecNote:'Note',qSecPreview:'Preview',qLblCompany:'Company / Name',qLblStreet:'Street',qLblCity:'ZIP, City',qLblEmail:'Email / Phone',qLblCName:'Company / Name',qLblCStreet:'Street',qLblCCity:'ZIP, City',qLblCEmail:'Email',qLblNum:'Quote number',qLblDate:'Date',qLblValid:'Valid until',qLblSubject:'Subject',logoPh:'Upload\nlogo',qDocTitle:'QUOTE',qPos:'#',qDesc:'Description',qQty:'Qty',qUnit:'Unit',qUPrice:'Unit price',qTotal:'Total',qNet:'Net amount',qVat:'VAT',qGross:'Total amount',qNoteLbl:'Note',qFooter:'This quote is non-binding and subject to change.',footerBy:'A tool by',footerTagline:'3D printing & laser with passion',btnExport:'⬇ Export',btnImport:'⬆ Import',ships:[{l:'None',c:0},{l:'Letter 1.60',c:1.60},{l:'Parcel S 3.99',c:3.99},{l:'Parcel M 4.99',c:4.99},{l:'Parcel 6.49',c:6.49}]}
+};
+
+// ── State ─────────────────────────────────────────────
+let lang='de', rows=[], rid=0, saved=[], settOpen=false, profMode='pct', goalDetailOpen=false;
+let sett={lRate:60,mRate:3.5,pKW:0.2,pPrice:0.35,rPct:8,minOrd:15,profVal:30,vatPct:19};
+let sender={company:'',street:'',city:'',email:''};
+let logoData='', lastResult=null, profiles=[], saveType='quick', activeProfileId=null;
+const SKEYS=['lRate','mRate','pKW','pPrice','rPct','minOrd'];
+const t=()=>T[lang];
+
+// ── Toast ─────────────────────────────────────────────
+function toast(msg, type=''){
+  const el=g('toast');
+  el.textContent=msg;el.className='toast show '+(type==='ok'?'ok':type==='err'?'err':'');
+  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600);
+}
+
+// ── Tab nav ───────────────────────────────────────────
+function showTab(name){
+  ['calc','profiles'].forEach(t=>{
+    g('tab-'+t)?.classList.toggle('hidden',t!==name);
+    g('nav-'+t)?.classList.toggle('active',t===name);
+  });
+  if(name==='profiles')renderProfileTab();
+}
+
+// ── Profile system ────────────────────────────────────
+function captureState(type){
+  const s={id:Date.now()+'',type,sett:{...sett},profMode,vatPct:gv('vatSel'),
+    shipToggle:chk('shipToggle'),packToggle:chk('packToggle'),etsyToggle:chk('etsyToggle'),discToggle:chk('discToggle'),
+    shipCost:gv('shipCost'),packCost:gv('packCost'),discPct:gv('discPct'),
+    etsyCountry:g('etsyCountry').value,goalToggle:chk('goalToggle'),goalAmt:gv('goalAmt')};
+  if(type==='full'){s.qty=gv('qty');s.prepMin=gv('prepMin');s.workH=gv('workH');s.postMin=gv('postMin');s.extras=gv('extras');s.rows=rows.map(r=>({...r}));}
+  return s;
+}
+function applyState(s){
+  Object.assign(sett,s.sett||{});profMode=s.profMode||'pct';
+  const sv=(id,v)=>{if(g(id))g(id).value=String(v??'').replace('.',',');};
+  const sc=(id,v)=>{if(g(id))g(id).checked=!!v;};
+  g('vatSel').value=String(s.vatPct??19);
+  sc('shipToggle',s.shipToggle);sc('packToggle',s.packToggle);sc('etsyToggle',s.etsyToggle??true);sc('discToggle',s.discToggle);sc('goalToggle',s.goalToggle);
+  sv('shipCost',s.shipCost??0);sv('packCost',s.packCost??0);sv('discPct',s.discPct??10);
+  if(g('etsyCountry'))g('etsyCountry').value=s.etsyCountry||'de';
+  sv('goalAmt',s.goalAmt??1500);
+  ['ship','pack','etsy','disc'].forEach(w=>toggleSec(w));
+  g('goalInputSec').style.display=chk('goalToggle')?'block':'none';
+  if(s.type==='full'){
+    sv('qty',s.qty??1);sv('prepMin',s.prepMin??15);sv('workH',s.workH??1);sv('postMin',s.postMin??20);sv('extras',s.extras??0);
+    if(s.rows?.length){rows=s.rows.map(r=>({...r,id:++rid}));renderRows();}
+  }
+  renderSett();updateCountry();updateProfLabel();calc();
+}
+function loadProfile(id){if(!id){activeProfileId=null;return;}const p=profiles.find(x=>x.id===id);if(!p)return;activeProfileId=id;applyState(p);saveStore();}
+function openSaveModal(){const l=t();g('smTitle').textContent=l.smTitle;g('smNameLbl').textContent=l.smNameLbl;g('smCancel').textContent=l.smCancel;g('smSave').textContent=l.smSave;g('smQuickBadge').textContent=l.smQuickBadge;g('smQuickDesc').textContent=l.smQuickDesc;g('smFullBadge').textContent=l.smFullBadge;g('smFullDesc').textContent=l.smFullDesc;g('smName').value='';setSaveType('quick');g('saveModal').classList.remove('hidden');setTimeout(()=>g('smName').focus(),50);}
+function closeSaveModal(){g('saveModal').classList.add('hidden');}
+function setSaveType(type){saveType=type;g('typeQuick').classList.toggle('on',type==='quick');g('typeFull').classList.toggle('on',type==='full');}
+function confirmSave(){const name=g('smName').value.trim();if(!name)return;const s=captureState(saveType);s.name=name;profiles.push(s);activeProfileId=s.id;saveStore();renderProfileDropdown();g('profDropdown').value=s.id;closeSaveModal();toast(name+' gespeichert','ok');}
+function openManageModal(){g('mmTitle').textContent=t().mmTitle;renderManageList();g('manageModal').classList.remove('hidden');}
+function closeManageModal(){g('manageModal').classList.add('hidden');}
+
+function renderManageList(){
+  const l=t();
+  if(!profiles.length){g('manageList').innerHTML='<p class="empty-state">'+(lang==='de'?'Noch keine Profile.':'No profiles yet.')+'</p>';return;}
+  g('manageList').innerHTML=profiles.map(p=>`<div class="prof-row">
+    <div style="flex:1">
+      <div style="font-size:13px;font-weight:500">${p.name}${p.id===activeProfileId?` <span style="font-size:10px;color:var(--muted)">(${l.mmLoaded})</span>`:''}</div>
+      <div style="margin-top:3px;display:flex;align-items:center;gap:6px">
+        <span class="pbadge ${p.type==='quick'?'quick':'full'}">${p.type==='quick'?l.smQuickBadge:l.smFullBadge}</span>
+        <span style="font-size:10px;color:var(--muted)">Marge ${p.sett?.profVal??'?'}${p.profMode==='pct'?'%':'€'} · MwSt ${p.vatPct??'?'}%</span>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="loadProfile('${p.id}');closeManageModal();showTab('calc')">${lang==='de'?'Laden':'Load'}</button>
+    <button class="btn btn-danger btn-sm" onclick="deleteProfile('${p.id}')">✕</button>
+  </div>`).join('');
+}
+
+function renderProfileTab(){
+  const l=t();
+  g('mmTitle2').textContent=l.mmTitle2;
+  g('btnExport').textContent=l.btnExport;g('btnImport').textContent=l.btnImport;
+  if(!profiles.length){g('profileListTab').innerHTML='<p class="empty-state">'+(lang==='de'?'Noch keine Profile gespeichert.':'No profiles saved yet.')+'</p>';return;}
+  g('profileListTab').innerHTML=`<div style="display:flex;flex-direction:column;gap:0">`+profiles.map(p=>`<div class="prof-row">
+    <div style="flex:1">
+      <div style="font-size:13px;font-weight:500">${p.name}${p.id===activeProfileId?` <span style="font-size:10px;color:var(--muted)">(${l.mmLoaded})</span>`:''}</div>
+      <div style="margin-top:3px;display:flex;align-items:center;gap:6px">
+        <span class="pbadge ${p.type==='quick'?'quick':'full'}">${p.type==='quick'?l.smQuickBadge:l.smFullBadge}</span>
+        <span style="font-size:10px;color:var(--muted)">Marge ${p.sett?.profVal??'?'}${p.profMode==='pct'?'%':'€'} · MwSt ${p.vatPct??'?'}%</span>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="loadProfile('${p.id}');showTab('calc')">${lang==='de'?'Laden':'Load'}</button>
+    <button class="btn btn-danger btn-sm" onclick="deleteProfile('${p.id}');renderProfileTab()">✕</button>
+  </div>`).join('')+'</div>';
+}
+
+function deleteProfile(id){
+  if(!confirm(lang==='de'?'Profil wirklich löschen?':'Delete this profile?'))return;
+  profiles=profiles.filter(p=>p.id!==id);if(activeProfileId===id)activeProfileId=null;
+  saveStore();renderProfileDropdown();renderManageList();
+  toast(lang==='de'?'Profil gelöscht':'Profile deleted');
+}
+
+function renderProfileDropdown(){
+  const l=t();const sel=g('profDropdown');
+  sel.innerHTML=`<option value="">${l.noProf}</option>`+profiles.map(p=>`<option value="${p.id}">${p.type==='full'?'★ ':'○ '}${p.name}</option>`).join('');
+  sel.value=activeProfileId||'';g('lProfBar').textContent=l.profBar+':';
+}
+
+// ── Export / Import ───────────────────────────────────
+function exportProfiles(){
+  if(!profiles.length){toast(lang==='de'?'Keine Profile vorhanden':'No profiles to export','err');return;}
+  const data={version:'1',exported:new Date().toISOString(),profiles,savedMaterials:saved};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='priceforge-profile-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+  URL.revokeObjectURL(url);toast(lang==='de'?'Exportiert':'Exported','ok');
+}
+
+function importProfiles(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      const imported=data.profiles||[];
+      const mats=data.savedMaterials||[];
+      let added=0;
+      imported.forEach(p=>{
+        if(!profiles.find(x=>x.id===p.id)){profiles.push(p);added++;}
+      });
+      mats.forEach(m=>{if(!saved.find(x=>x.name===m.name))saved.push(m);});
+      saveStore();renderProfileDropdown();renderManageList();renderProfileTab();renderChips();
+      toast((lang==='de'?`${added} Profile importiert`:`${added} profiles imported`),'ok');
+    }catch(err){toast(lang==='de'?'Fehler beim Importieren':'Import error','err');}
+    e.target.value='';
+  };
+  reader.readAsText(file);
+}
+
+// ── Language ──────────────────────────────────────────
+function renderLang(){
+  const l=t();
+  g('langBtn').textContent=l.lng;
+  g('lMat').textContent=l.mat;g('addBtn').textContent=l.add;
+  g('lJob').textContent=l.job;g('lQty').textContent=l.qty;g('lPrep').textContent=l.prep;g('lWork').textContent=l.work;g('lPost').textContent=l.post;g('lEx').textContent=l.extras;
+  g('lFees').textContent=l.fees;g('lShip').textContent=l.ship;g('lShipC').textContent=l.shipC;g('lPack').textContent=l.pack;g('lPackC').textContent=l.packC;
+  g('lEtsy').textContent=l.etsy;g('lCountry').textContent=l.country;g('lDisc').textContent=l.disc;g('lDiscPct').textContent=l.discPct;
+  g('lSett').textContent=l.sett;g('lVat').textContent=l.vat;g('rTit').textContent=l.rTit;g('mLbl').textContent=l.mLbl;
+  g('lGoalToggle').textContent=l.goalToggle;g('lGoalAmt').textContent=l.goalAmt;g('lQuoteBtn').textContent=l.quoteBtn;
+  g('qTitle').textContent=l.qTitle;g('qCopyBtn').textContent=l.qCopy;g('qPdfBtn').textContent=l.qPdf;
+  g('qSecSender').textContent=l.qSecSender;g('qSecCustomer').textContent=l.qSecCustomer;g('qSecMeta').textContent=l.qSecMeta;g('qSecNote').textContent=l.qSecNote;g('qSecPreview').textContent=l.qSecPreview;
+  g('qLblCompany').textContent=l.qLblCompany;g('qLblStreet').textContent=l.qLblStreet;g('qLblCity').textContent=l.qLblCity;g('qLblEmail').textContent=l.qLblEmail;
+  g('qLblCName').textContent=l.qLblCName;g('qLblCStreet').textContent=l.qLblCStreet;g('qLblCCity').textContent=l.qLblCCity;g('qLblCEmail').textContent=l.qLblCEmail;
+  g('qLblNum').textContent=l.qLblNum;g('qLblDate').textContent=l.qLblDate;g('qLblValid').textContent=l.qLblValid;g('qLblSubject').textContent=l.qLblSubject;
+  g('logoPh').textContent=l.logoPh;
+  g('footerBy').textContent=l.footerBy;g('footerTagline').textContent=l.footerTagline;
+  g('btnExport').textContent=l.btnExport;g('btnImport').textContent=l.btnImport;
+  g('btnExport2').textContent=l.btnExport;g('btnImport2').textContent=l.btnImport;
+  const cs=g('etsyCountry');const cv=cs.value;
+  cs.innerHTML=['de','us','uk','ca','au'].map((k,i)=>`<option value="${k}">${l.countries[i]}</option>`).join('');cs.value=cv||'de';
+  const vs=g('vatSel');const vv=vs.value;
+  vs.innerHTML=[0,7,19].map((v,i)=>`<option value="${v}">${l.vatO[i]}</option>`).join('');vs.value=vv||'19';
+  renderSett();renderShipBtns();renderRows();renderChips();updateCountry();updateProfLabel();
+  g('goalExpBtn').textContent=goalDetailOpen?l.goalColl:l.goalExp;
+  renderProfileDropdown();
+}
+
+function updateCountry(){const ef=ETSY[g('etsyCountry').value||'de'];g('etsyInfo').textContent=`Listing ${ef.list.toFixed(2).replace('.',',')} · ${ef.tx} % Tx · ${ef.pay} % + ${ef.fix.toFixed(2).replace('.',',')} Zahlung`;}
+function updateProfLabel(){const l=t();g('profLbl')&&(g('profLbl').textContent=profMode==='pct'?l.profPct:l.profEur);const ba=g('pmtA'),bb=g('pmtB');if(ba){ba.classList.toggle('on',profMode==='pct');bb.classList.toggle('on',profMode==='eur');}}
+
+function renderSett(){
+  const l=t();const lbls=[l.lRate,l.mRate,l.pKW,l.pPrice,l.rPct,l.minOrd];const steps=[0.5,0.1,0.01,0.001,1,1];
+  g('settFields').innerHTML=SKEYS.map((k,i)=>`<div class="fi"><label class="lbl">${lbls[i]}</label>
+    <input class="num-input" type="text" inputmode="decimal" value="${String(sett[k]).replace('.',',')}"
+      oninput="sett['${k}']=pd(this.value);saveSett();calc()"></div>`).join('')+`
+  <div class="fi"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+    <span class="lbl" id="profLbl" style="margin-bottom:0"></span>
+    <div class="pmt"><button id="pmtA" class="on" onclick="setProfMode('pct')">%</button><button id="pmtB" onclick="setProfMode('eur')">€</button></div>
+  </div>
+  <input class="num-input" type="text" inputmode="decimal" id="profVal"
+    value="${String(sett.profVal).replace('.',',')}"
+    oninput="sett.profVal=pd(this.value);saveSett();calc()"></div>`;
+  updateProfLabel();
+}
+
+function setProfMode(m){profMode=m;sett.profVal=m==='pct'?30:10;renderSett();calc();saveSett();}
+
+function renderShipBtns(){
+  const ships=t().ships;const cv=gv('shipCost');
+  g('shipBtns').innerHTML=ships.map(s=>`<button class="ship-btn${cv===s.c?' on':''}" onclick="setShip(${s.c})">${s.l}</button>`).join('');
+}
+function setShip(c){if(g('shipCost'))g('shipCost').value=c.toFixed(2).replace('.',',');renderShipBtns();calc();}
+function syncShip(){renderShipBtns();}
+function toggleSec(w){const m={ship:['shipToggle','shipSec'],pack:['packToggle','packSec'],etsy:['etsyToggle','etsySec'],disc:['discToggle','discSec']};const[t2,s]=m[w];if(g(s))g(s).style.display=chk(t2)?'block':'none';}
+function toggleGoalInput(){g('goalInputSec').style.display=chk('goalToggle')?'block':'none';if(!chk('goalToggle'))g('goalMini').style.display='none';calc();}
+function toggleGoalDetail(){goalDetailOpen=!goalDetailOpen;g('goalDetail').style.display=goalDetailOpen?'block':'none';g('goalExpBtn').textContent=goalDetailOpen?t().goalColl:t().goalExp;}
+function toggleSett(){const open=g('settPanel').style.display==='block';g('settPanel').style.display=open?'none':'block';g('settChev').textContent=open?'▾':'▴';}
+function toggleLang(){lang=lang==='de'?'en':'de';saveStore();renderLang();calc();}
+
+// ── Material rows (fokus-sicher) ──────────────────────
+function matPriceInput(id,val){const r=rows.find(x=>x.id===id);if(!r)return;r.price=val;updateMatCostDisplay(id);calc();}
+function matAmountInput(id,val){const r=rows.find(x=>x.id===id);if(!r)return;r.amount=val;updateMatCostDisplay(id);calc();}
+function matNameChange(id,val){const r=rows.find(x=>x.id===id);if(r)r.name=val;}
+function matUnitChange(id,val){const r=rows.find(x=>x.id===id);if(!r)return;r.unit=val;renderRows();calc();}
+function updateMatCostDisplay(id){
+  const r=rows.find(x=>x.id===id);if(!r)return;
+  const costEl=g(`cost-${id}`),hintEl=g(`hint-${id}`);
+  if(costEl)costEl.textContent=eur(mrc(r));
+  if(hintEl)hintEl.textContent=getHint(r.price,r.unit,r.amount);
+}
+
+function addRow(name='',price='',unit='g',amount=''){rows.push({id:++rid,name,price,unit,amount});renderRows();calc();}
+function delRow(id){if(rows.length===1)return;rows=rows.filter(x=>x.id!==id);renderRows();calc();}
+function saveMat(id){
+  const r=rows.find(x=>x.id===id);if(!r||!r.name.trim()||!r.price)return;
+  const m={name:r.name.trim(),price:r.price,unit:r.unit};
+  if(!saved.find(x=>x.name===m.name)){saved.push(m);saveStore();renderChips();toast(m.name+' gespeichert','ok');}
+}
+function addSaved(i){const m=saved[i];addRow(m.name,m.price,m.unit,'');}
+function delSaved(i){saved.splice(i,1);saveStore();renderChips();}
+
+function renderRows(){
+  const l=t();const us=unitList();
+  g('matRows').innerHTML=rows.map(r=>{
+    const flat=isFlat(r),cost=mrc(r),badge=getBadge(r.unit),hint=getHint(r.price,r.unit,r.amount);
+    const priceLabel=badge?`${l.matPrice} (${badge})`:`${l.matPrice} (€)`;
+    return`<div class="mat-card">
+      <div class="mc-top">
+        <input class="mc-name" type="text" value="${r.name.replace(/"/g,'&quot;')}" placeholder="${l.matName}" onchange="matNameChange(${r.id},this.value)">
+        <button class="mc-del" onclick="delRow(${r.id})" ${rows.length===1?'disabled style="opacity:.25;cursor:default"':''}>×</button>
+      </div>
+      <div class="mc-fields">
+        <div class="mc-field"><label>${priceLabel}</label>
+          <input type="text" inputmode="decimal" value="${r.price}" placeholder="0,00" oninput="matPriceInput(${r.id},this.value)">
+        </div>
+        <div class="mc-field"><label>${l.matUnit}</label>
+          <select onchange="matUnitChange(${r.id},this.value)">
+            ${us.map(u=>`<option value="${u}"${r.unit===u?' selected':''}>${u}</option>`).join('')}
+          </select>
+        </div>
+        <div class="mc-field"><label>${l.matAmt}${flat?'':` (${r.unit})`}</label>
+          ${flat?`<input type="text" value="${lang==='de'?'pauschal':'flat fee'}" disabled style="opacity:.4">`
+            :`<input type="text" inputmode="decimal" value="${r.amount}" placeholder="${r.unit}" oninput="matAmountInput(${r.id},this.value)">`}
+        </div>
+      </div>
+      <div class="mc-hint" id="hint-${r.id}">${hint}</div>
+      <div class="mc-bottom">
+        <div><div class="mc-cost-label">${l.matCost}</div><div class="mc-cost-value" id="cost-${r.id}">${eur(cost)}</div></div>
+        <button class="mc-save" onclick="saveMat(${r.id})">🔖 ${l.matSave}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderChips(){
+  if(!saved.length){g('chips').style.display='none';return;}
+  g('chips').style.display='flex';
+  g('chips').innerHTML=saved.map((m,i)=>{
+    const b=getBadge(m.unit);const lbl=b?`${pd(m.price).toFixed(2).replace('.',',')} ${b}`:`${pd(m.price).toFixed(2).replace('.',',')} €/${m.unit}`;
+    return`<span class="chip" onclick="addSaved(${i})">${m.name} <span style="color:var(--muted);font-family:var(--mono);font-size:10px">${lbl}</span> <span style="color:var(--muted);font-size:10px" onclick="event.stopPropagation();delSaved(${i})">×</span></span>`;
+  }).join('');
+}
+
+// ── Calculation ───────────────────────────────────────
+function calc(){
+  const q=Math.max(1,gv('qty'));
+  const{lRate,mRate,pKW,pPrice,rPct,minOrd,profVal}=sett;
+  const vat=pd(g('vatSel')?.value??'19');
+  const matPP=rows.filter(r=>!isFlat(r)).reduce((s,r)=>s+mrc(r),0);
+  const matF=rows.filter(r=>isFlat(r)).reduce((s,r)=>s+mrc(r),0);
+  const matTotal=matPP*q+matF,wH=gv('workH');
+  const energyCost=wH*pKW*pPrice*q,machineCost=wH*mRate*q;
+  const laborCost=(gv('prepMin')/60)*lRate+(gv('postMin')/60)*lRate*q;
+  const extrasCost=gv('extras');
+  const subtotal=matTotal+energyCost+machineCost+laborCost+extrasCost;
+  const riskAmt=subtotal*rPct/100,base=subtotal+riskAmt;
+  let profitAmt=profMode==='pct'?base*(profVal||0)/100:(profVal||0)*q;
+  let netPrice=base+profitAmt;
+  const minApplied=minOrd>0&&netPrice<minOrd;if(minApplied)netPrice=minOrd;
+  const shipOn=chk('shipToggle'),packOn=chk('packToggle'),etsyOn=chk('etsyToggle');
+  const ship=shipOn?gv('shipCost'):0,pack=packOn?gv('packCost'):0;
+  const preEtsy=netPrice+ship+pack;
+  const ef=ETSY[g('etsyCountry').value||'de'];
+  let etsyFees=0,preVat=preEtsy;
+  if(etsyOn){const ap=(ef.tx+ef.pay)/100,af=ef.list+ef.fix;preVat=(preEtsy+af)/(1-ap);etsyFees=preVat-preEtsy;}
+  const vatAmt=preVat*vat/100,gross=preVat+vatAmt;
+  const costs=(subtotal+riskAmt+ship+pack)/q;
+  const receivedPP=etsyOn?(preVat/q*(1-(ef.tx+ef.pay)/100)-ef.list/q-ef.fix/q):preVat/q;
+  const netProfitPP=receivedPP-costs;
+  lastResult={q,matTotal,energyCost,machineCost,laborCost,extrasCost,subtotal,riskAmt,riskPct:rPct,profitAmt,profVal,netPrice,minApplied,ship,pack,etsyFees,etsyOn,preVat,vatAmt,vat,gross,netProfitPP};
+  const hasInput=rows.some(r=>r.name||pd(r.price)>0);
+  if(!hasInput){g('rGross').textContent='-';g('rNet').textContent=' ';g('rPiece').textContent=' ';g('bdown').innerHTML='';g('mBar').style.display='none';g('discResult').style.display='none';g('goalMini').style.display='none';g('resultPanel').classList.remove('has-result');return;}
+  g('resultPanel').classList.add('has-result');
+  g('rGross').textContent=eur(gross);
+  const l=t();
+  g('rNet').textContent=vat>0?`${l.net} ${eur(preVat)} · ${l.bVat} ${eur(vatAmt)}`:'';
+  g('rPiece').textContent=q>1?`${eur(gross/q)} ${l.perPc} · ${q} ${l.pcs}`:'';
+  const brs=[];
+  const add=(lb,v,cls='')=>brs.push(`<tr class="${cls}"><td>${lb}</td><td class="r">${eur(v)}</td></tr>`);
+  const sep=(s='')=>brs.push(`<tr class="sep-row${s}"><td colspan="2"></td></tr>`);
+  if(matTotal>0.001)add(l.bMat,matTotal);if(energyCost>0.001)add(l.bEn,energyCost);if(machineCost>0.001)add(l.bMach,machineCost);if(laborCost>0.001)add(l.bLab,laborCost);if(extrasCost>0.001)add(l.bEx,extrasCost);
+  sep();add(l.bSub,subtotal);if(riskAmt>0.001)add(`${l.bRisk} (${rPct} %)`,riskAmt);
+  add(profMode==='pct'?`${l.bProf} (${profVal} %)`:l.bProf,profitAmt);
+  if(minApplied)brs.push(`<tr><td colspan="2" style="font-size:10px;color:var(--muted);padding:2px 0;font-style:italic">${l.minNote}</td></tr>`);
+  sep();add(l.bNet,netPrice,'bld');if(ship>0.001)add(l.bShip,ship);if(pack>0.001)add(l.bPack,pack);
+  if(etsyOn&&etsyFees>0.001){sep();add(l.bEtsy,etsyFees,'wrn');}
+  if(vat>0){sep();add(`${l.bVat} (${vat} %)`,vatAmt);}sep(' str');add(l.bGross,gross,'tot');
+  g('bdown').innerHTML=brs.join('');
+  const pct=subtotal>0?Math.min(100,Math.round(profitAmt/subtotal*100)):0;
+  g('mBar').style.display='block';g('mFill').style.width=pct+'%';g('mFill').style.background=pct>25?'#10b981':pct>10?'#f59e0b':'#ef4444';g('mVal').textContent=eur(profitAmt);
+  const discOn=chk('discToggle');
+  if(discOn){const dp=gv('discPct');
+    if(dp>0&&dp<100&&gross>0){
+      const discPrice=gross*(1-dp/100);let received=discPrice;
+      if(etsyOn)received=discPrice*(1-(ef.tx+ef.pay)/100)-ef.list-ef.fix;
+      received=received/(1+vat/100);const costs2=subtotal+riskAmt+ship+pack;const discProfit=received-costs2;const diff=discProfit-profitAmt;
+      g('discTbl').innerHTML=`<tr><td>${l.drPrice} (−${dp} %)</td><td class="r">${eur(discPrice)}</td></tr>
+        <tr class="${discProfit<0?'red':'grn'}"><td>${l.drProfit}</td><td class="r">${eur(discProfit)}</td></tr>
+        <tr class="red"><td>${l.drDiff}</td><td class="r">${eur(diff)}</td></tr>`;
+      g('drTitle').textContent=l.drTit;g('discResult').style.display='block';
+      g('discResult').style.borderLeftColor=discProfit<0?'var(--red)':'var(--green)';
+    }else g('discResult').style.display='none';
+  }else g('discResult').style.display='none';
+  if(chk('goalToggle')&&netProfitPP>0){
+    const ga=gv('goalAmt'),sn=Math.ceil(ga/netProfitPP),pw=Math.ceil(sn/4.33),pd2=Math.ceil(sn/30),gp=Math.min(100,Math.round((netProfitPP/ga)*100));
+    g('gmLbl').textContent=l.gmLbl;g('gmNum').textContent=sn+' '+l.pcs;g('gmSub').textContent=l.gmSub(sn,eur(netProfitPP));
+    g('goalExpBtn').textContent=goalDetailOpen?l.goalColl:l.goalExp;
+    const bc=gp>20?'#10b981':gp>8?'#f59e0b':'#ef4444';
+    g('goalBarFill').style.width=Math.max(2,gp)+'%';g('goalBarFill').style.background=bc;g('goalBarLbl').textContent=l.gBarLbl(gp);
+    g('goalGrid').innerHTML=[[sn,l.gs[0][1]],[pw,l.gs[1][1]],[pd2,l.gs[2][1]],[eur(netProfitPP),l.gs[3][1]]].map(([v,lb])=>`<div class="goal-stat"><div class="gs-val">${v}</div><div class="gs-lbl">${lb}</div></div>`).join('');
+    g('goalMini').style.display='block';g('goalDetail').style.display=goalDetailOpen?'block':'none';
+  }else if(chk('goalToggle')){g('goalMini').style.display='block';g('gmLbl').textContent=t().gmLbl;g('gmNum').textContent='-';g('gmSub').textContent='';}
+  else g('goalMini').style.display='none';
+}
+
+// ── Quote ─────────────────────────────────────────────
+function openQuote(){
+  const today=new Date(),valid=new Date(today);valid.setDate(valid.getDate()+14);
+  const fmt=d=>d.toISOString().slice(0,10);
+  if(!g('qDate').value)g('qDate').value=fmt(today);if(!g('qValid').value)g('qValid').value=fmt(valid);
+  if(!g('qNum').value)g('qNum').value='A-'+String(Date.now()).slice(-6);
+  g('sCompany').value=sender.company;g('sStreet').value=sender.street;g('sCity').value=sender.city;g('sEmail').value=sender.email;
+  if(logoData){g('logoImg').src=logoData;g('logoImg').style.display='block';g('logoPh').style.display='none';}
+  updatePreview();g('quoteOverlay').classList.remove('hidden');
+}
+function closeQuote(){g('quoteOverlay').classList.add('hidden');}
+function triggerLogo(){g('logoFile').click();}
+function handleLogo(e){const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=ev=>{logoData=ev.target.result;g('logoImg').src=logoData;g('logoImg').style.display='block';g('logoPh').style.display='none';saveStore();updatePreview();};rd.readAsDataURL(f);}
+function clearLogo(){logoData='';g('logoImg').src='';g('logoImg').style.display='none';g('logoPh').style.display='block';saveStore();updatePreview();}
+function saveSender(){sender={company:g('sCompany').value,street:g('sStreet').value,city:g('sCity').value,email:g('sEmail').value};saveStore();}
+
+function buildPreviewHTML(){
+  const l=t(),r=lastResult;if(!r)return'';
+  const subject=g('qSubject').value||'Angebot';
+  const logoHtml=logoData?`<img src="${logoData}" style="max-width:68px;max-height:68px;object-fit:contain">`:`<div style="width:68px;height:68px;border:1px dashed #ddd;display:flex;align-items:center;justify-content:center;font-size:10px;color:#bbb">Logo</div>`;
+  const sL=[sender.company,sender.street,sender.city,sender.email].filter(Boolean);
+  const sH=sL.length?`<strong>${sL[0]}</strong>`+sL.slice(1).join('<br>'):'';
+  const cL=[g('cName').value,g('cStreet').value,g('cCity').value,g('cEmail').value].filter(Boolean);
+  const cH=cL.length?`<strong>${cL[0]}</strong>`+cL.slice(1).join('<br>'):'';
+  const fmtDate=d=>{if(!d)return'-';const[y,m,day]=d.split('-');return`${day}.${m}.${y}`;};
+  const itemRows=rows.filter(x=>x.name).map((x,i)=>{
+    const cost=mrc(x);const badge=getBadge(x.unit);
+    const uL=isFlat(x)?(lang==='de'?'pauschal':'flat'):x.unit;
+    const priceL=badge?`${eurN(pd(x.price))} ${badge}`:`${eurN(pd(x.price))} €/${x.unit}`;
+    return`<tr><td>${i+1}</td><td>${x.name}</td><td class="r">${isFlat(x)?'1':x.amount||'-'}</td><td>${uL}</td><td class="r">${priceL}</td><td class="r">${eurN(cost)} €</td></tr>`;
+  }).join('');
+  const extraRows=[];
+  if(r.laborCost>0.001)extraRows.push(`<tr><td></td><td>${l.bLab}</td><td class="r">1</td><td>${lang==='de'?'pauschal':'flat'}</td><td class="r">-</td><td class="r">${eurN(r.laborCost)} €</td></tr>`);
+  if(r.ship>0.001)extraRows.push(`<tr><td></td><td>${l.bShip}</td><td class="r">1</td><td>${lang==='de'?'pauschal':'flat'}</td><td class="r">-</td><td class="r">${eurN(r.ship)} €</td></tr>`);
+  if(r.pack>0.001)extraRows.push(`<tr><td></td><td>${l.bPack}</td><td class="r">1</td><td>${lang==='de'?'pauschal':'flat'}</td><td class="r">-</td><td class="r">${eurN(r.pack)} €</td></tr>`);
+  return`<div class="qp-header"><div class="qp-logo">${logoHtml}</div><div class="qp-sender">${sH}</div></div>
+  <hr class="qp-hr">
+  <div class="qp-meta"><div class="qp-cust">${cH}</div>
+  <div class="qp-info"><strong>${l.qDocTitle}</strong><br>Nr. ${g('qNum').value||'-'}<br>${lang==='de'?'Datum':'Date'}: ${fmtDate(g('qDate').value)}<br>${lang==='de'?'Gültig bis':'Valid until'}: ${fmtDate(g('qValid').value)}</div></div>
+  <div class="qp-title">${subject}</div>
+  <table class="qp-items"><thead><tr><th>${l.qPos}</th><th>${l.qDesc}</th><th class="r">${l.qQty}</th><th>${l.qUnit}</th><th class="r">${l.qUPrice}</th><th class="r">${l.qTotal}</th></tr></thead>
+  <tbody>${itemRows}${extraRows.join('')}</tbody></table>
+  <div class="qp-totals"><table>
+    <tr><td>${l.qNet}</td><td class="r">${eurN(r.preVat)} €</td></tr>
+    ${r.vat>0?`<tr><td>${l.qVat} (${r.vat} %)</td><td class="r">${eurN(r.vatAmt)} €</td></tr>`:''}
+    <tr class="total"><td>${l.qGross}</td><td class="r">${eurN(r.gross)} €</td></tr>
+  </table></div>
+  ${g('qNote').value?`<div class="qp-note"><strong>${l.qNoteLbl}:</strong> ${g('qNote').value}</div>`:''}
+  <div class="qp-footer">${l.qFooter}</div>`;
+}
+
+function updatePreview(){g('qpInner').innerHTML=buildPreviewHTML();}
+
+function printQuote(){
+  const html=buildPreviewHTML();const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Angebot</title>
+  <style>body{margin:20px;font-family:Georgia,serif;font-size:12px;color:#1a1a1a}
+  .qp-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:16px}
+  .qp-logo{width:68px;height:68px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+  .qp-logo img{max-width:100%;max-height:100%;object-fit:contain}
+  .qp-sender{text-align:right;font-size:11px;line-height:1.6;color:#444}
+  .qp-sender strong{font-size:13px;color:#111;display:block}
+  .qp-hr{border:none;border-top:1px solid #eee;margin:0 0 14px}
+  .qp-meta{display:flex;justify-content:space-between;margin-bottom:16px;gap:16px}
+  .qp-cust{font-size:11px;line-height:1.7;color:#333}
+  .qp-cust strong{font-size:12px;color:#111;display:block}
+  .qp-info{text-align:right;font-size:11px;color:#555;line-height:1.8}
+  .qp-info strong{color:#111}
+  .qp-title{font-size:15px;font-weight:700;margin-bottom:12px;color:#111}
+  table.qp-items{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px}
+  table.qp-items th{background:#f5f5f5;padding:6px 7px;text-align:left;font-weight:600;color:#555;border-bottom:1px solid #ddd}
+  .r{text-align:right}table.qp-items td{padding:5px 7px;border-bottom:.5px solid #eee;color:#333}
+  .qp-totals{margin-left:auto;width:200px}.qp-totals table{width:100%;border-collapse:collapse;font-size:11px}
+  .qp-totals td{padding:4px 6px;color:#555}.qp-totals td.r{text-align:right}
+  .qp-totals tr.total td{border-top:1px solid #ccc;font-weight:700;color:#111;font-size:12px;padding-top:6px}
+  .qp-note{margin-top:14px;padding:9px 11px;background:#f9f9f9;border-left:3px solid #ddd;font-size:11px;color:#555;line-height:1.6}
+  .qp-footer{margin-top:18px;font-size:10px;color:#999;text-align:center;border-top:.5px solid #eee;padding-top:9px}
+  @media print{body{margin:0}}</style></head><body>${html}<script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.close();
+}
+function copyQuote(){
+  try{navigator.clipboard.writeText(g('qpInner').innerText).then(()=>{
+    const b=g('qCopyBtn');const o=b.textContent;b.textContent='✓';setTimeout(()=>b.textContent=o,1800);
+  });}catch(e){}
+}
+
+// ── Storage (localStorage) ────────────────────────────
+function saveSett(){ lsSet('pf-sett',{...sett,profMode}); }
+function saveStore(){
+  lsSet('pf-saved',saved);
+  lsSet('pf-lang',lang);
+  lsSet('pf-sender',sender);
+  lsSet('pf-profiles',profiles);
+  lsSet('pf-activeProf',activeProfileId);
+  if(logoData)lsSet('pf-logo',logoData);
+}
+
+// ── Init ──────────────────────────────────────────────
+function init(){
+  const s=lsGet('pf-sett',null);if(s){profMode=s.profMode||'pct';Object.assign(sett,s);}
+  saved=lsGet('pf-saved',[]);
+  lang=lsGet('pf-lang','de');
+  sender=lsGet('pf-sender',{company:'',street:'',city:'',email:''});
+  profiles=lsGet('pf-profiles',[]);
+  activeProfileId=lsGet('pf-activeProf',null);
+  logoData=lsGet('pf-logo','');
+  g('vatSel').value=String(sett.vatPct||19);
+
+  // Tab navigation
+  document.querySelectorAll('[data-tab]').forEach(b=>
+    b.addEventListener('click',()=>showTab(b.dataset.tab))
+  );
+
+  addRow();
+  renderLang();
+  calc();
+}
+
+init();
+</script>
+</body>
+</html>
